@@ -27,7 +27,6 @@ def plot_ale(estimator, X, features, *, feature_names=None,
     columns.  The deciles of the feature values will be shown with tick
     marks on the x-axes for one-way plots"""
 
-    # set target_idx for multi-class estimators
     if hasattr(estimator, 'classes_') and np.size(estimator.classes_) > 2:
         if target is None:
             raise ValueError('target must be specified for multi-class')
@@ -37,25 +36,18 @@ def plot_ale(estimator, X, features, *, feature_names=None,
             raise ValueError('target not in est.classes_, got {}'.format(
                 target))
     else:
-        # regression and binary classification
         target_idx = 0
 
-    # Use check_array only on lists and other non-array-likes / sparse. Do not
-    # convert DataFrame into a NumPy array.
     if not(hasattr(X, '__array__') or sparse.issparse(X)):
         X = check_array(X, force_all_finite='allow-nan', dtype=object)
     n_features = X.shape[1]
 
-    # convert feature_names to list
     if feature_names is None:
         if hasattr(X, "loc"):
-            # get the column names for a pandas dataframe
             feature_names = X.columns.tolist()
         else:
-            # define a list of numbered indices for a numpy array
             feature_names = [str(i) for i in range(n_features)]
     elif hasattr(feature_names, "tolist"):
-        # convert numpy array or pandas index to a list
         feature_names = feature_names.tolist()
     if len(set(feature_names)) != len(feature_names):
         raise ValueError('feature_names should not contain duplicates.')
@@ -68,7 +60,6 @@ def plot_ale(estimator, X, features, *, feature_names=None,
                 raise ValueError('Feature %s not in feature_names' % fx)
         return int(fx)
 
-    # convert features into a seq of int tuples
     tmp_features = []
     for fxs in features:
         if isinstance(fxs, (numbers.Integral, str)):
@@ -88,8 +79,6 @@ def plot_ale(estimator, X, features, *, feature_names=None,
         tmp_features.append(fxs)
 
     features = tmp_features
-
-    # Early exit if the axes does not have the correct number of axes
     if ax is not None and not isinstance(ax, plt.Axes):
         axes = np.asarray(ax, dtype=object)
         if axes.size != len(features):
@@ -114,18 +103,12 @@ def plot_ale(estimator, X, features, *, feature_names=None,
                 f"the (0, 1) range."
             )
 
-    # compute predictions and/or averaged predictions
     ale_results = Parallel(n_jobs=n_jobs, verbose=verbose)(
         delayed(accumulated_local_effects)(estimator, X, fxs,
-                                    n_quantiles=n_quantiles,)
+                                    n_quantiles=n_quantiles)
         for fxs in features)
 
-    # For multioutput regression, we can only check the validity of target
-    # now that we have the predictions.
-    # Also note: as multiclass-multioutput classifiers are not supported,
-    # multiclass and multioutput scenario are mutually exclusive. So there is
-    # no risk of overwriting target_idx here.
-    n_tasks = 1 # TODO add more tasks later
+    n_tasks = 1
 
     if is_regressor(estimator) and n_tasks > 1:
         if target is None:
@@ -136,7 +119,6 @@ def plot_ale(estimator, X, features, *, feature_names=None,
                 'target must be in [0, n_tasks], got {}.'.format(target))
         target_idx = target
 
-    # get global min and max average predictions of ale grouped by plot type
     ale_lim = {}
     for ale in ale_results:
         preds = ale
@@ -189,7 +171,7 @@ class ALEDisplay:
         return n_samples
 
     def plot(self, ax=None, n_cols=3, line_kw=None, contour_kw=None):
-        '''plots ale to display'''
+        """plots ale to display"""
         if line_kw is None:
             line_kw = {}
         if contour_kw is None:
@@ -219,8 +201,6 @@ class ALEDisplay:
             n_sampled = self._get_sample_count(n_instances) + 1
 
         if isinstance(ax, plt.Axes):
-            # If ax was set off, it has most likely been set to off
-            # by a previous call to plot.
             if not ax.axison:
                 raise ValueError("The ax was already used in another plot "
                                  "function, please set ax=display.axes_ "
@@ -248,7 +228,7 @@ class ALEDisplay:
             for i, spec in zip(range(n_features), gs):
                 axes_ravel[i] = self.figure_.add_subplot(spec)
 
-        else:  # array-like
+        else:
             ax = np.asarray(ax, dtype=object)
             if ax.size != n_features:
                 raise ValueError("Expected ax to have {} axes, got {}"
@@ -269,14 +249,12 @@ class ALEDisplay:
                                        dtype=object)
             self.contours_ = np.empty_like(ax, dtype=object)
 
-        # create contour levels for two-way plots
         if 2 in self.ale_lim:
             Z_level = np.linspace(*self.ale_lim[2], num=8)
 
         self.deciles_vlines_ = np.empty_like(self.axes_, dtype=object)
         self.deciles_hlines_ = np.empty_like(self.axes_, dtype=object)
 
-        # Create 1d views of these 2d arrays for easy indexing
         lines_ravel = self.lines_.ravel(order='C')
         contours_ravel = self.contours_.ravel(order='C')
         vlines_ravel = self.deciles_vlines_.ravel(order='C')
@@ -320,7 +298,6 @@ class ALEDisplay:
                     )[0]
                     axi.legend()
             else:
-                # contour plot
                 XX, YY = np.meshgrid(values[0], values[1])
                 Z = avg_preds[self.target_idx].T
                 CS = axi.contour(XX, YY, Z, levels=Z_level, linewidths=0.5,
@@ -339,7 +316,6 @@ class ALEDisplay:
                                          transform=trans, color='k')
             axi.set_ylim(ylim)
 
-            # Set xlabel if it is not already set
             if not axi.get_xlabel():
                 axi.set_xlabel(self.feature_names[fx[0]])
 
@@ -351,13 +327,11 @@ class ALEDisplay:
                     axi.set_yticklabels([])
                 axi.set_ylim(self.ale_lim[1])
             else:
-                # contour plot
                 trans = transforms.blended_transform_factory(axi.transAxes,
                                                              axi.transData)
                 xlim = axi.get_xlim()
                 hlines_ravel[i] = axi.hlines(self.deciles[fx[0]], 0, 0.05,
                                              transform=trans, color='k')
-                # hline erases xlim
                 axi.set_ylabel(self.feature_names[fx[0]])
                 axi.set_xlim(xlim)
         return self
