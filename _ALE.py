@@ -35,10 +35,8 @@ def _quantiles_from_x(x, n_quantiles):
     for feature in range(x.shape[1]):
         uniques = np.unique(_safe_indexing(x, feature, axis=1))
     if uniques.shape[0] < n_quantiles:
-        # feature has low resolution use unique vals
         emp_percentiles = uniques
     else:
-        # create axis based on percentiles and grid resolution
         emp_percentiles = mquantiles(
             _safe_indexing(x, feature, axis=1), prob=np.linspace(0, 1, n_quantiles)
         )
@@ -47,16 +45,12 @@ def _quantiles_from_x(x, n_quantiles):
 
 def _ale_for_numeric(est, grid, x, feature, response_method='auto'):
     """computes first order accumulated local efffects for a numeric feature"""
-
-    # define the prediction_method (predict, predict_proba, decision_function).
-    
     if is_regressor(est):
         prediction_method = est.predict
     else:
         predict_proba = getattr(est, 'predict_proba', None)
         decision_function = getattr(est, 'decision_function', None)
         if response_method == 'auto':
-            # try predict_proba, then decision_function if it doesn't exist
             prediction_method = predict_proba or decision_function
         else:
             prediction_method = (predict_proba if response_method ==
@@ -97,7 +91,6 @@ def _ale_for_categorical(est, grid, x, feature, response_method='auto'):
         predict_proba = getattr(est, 'predict_proba', None)
         decision_function = getattr(est, 'decision_function', None)
         if response_method == 'auto':
-            # try predict_proba, then decision_function if it doesn't exist
             prediction_method = predict_proba or decision_function
         else:
             prediction_method = (predict_proba if response_method ==
@@ -128,7 +121,7 @@ def _ale_for_categorical(est, grid, x, feature, response_method='auto'):
 
 def accumulated_local_effects(est, x, feature, n_quantiles):
     """calculates ale for a feature"""
-    ale = np.array(n_quantiles,)
+    ale = np.array(n_quantiles)
     features_indices = np.asarray(
         _get_column_indices(x, feature), dtype=np.int32, order='C'
     ).ravel()
