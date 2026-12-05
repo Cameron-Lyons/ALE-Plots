@@ -1,4 +1,4 @@
-"""accumulated local effect for regression and classification models"""
+"""Compute accumulated local effects (ALE) for regression and classification models."""
 
 import numpy as np
 
@@ -44,7 +44,7 @@ def _quantiles_from_x(x, n_quantiles):
     return emp_percentiles
 
 def _ale_for_numeric(est, grid, x, feature, response_method='auto'):
-    """computes first order accumulated local efffects for a numeric feature"""
+    """Compute first-order accumulated local effects for a numeric feature."""
     if is_regressor(est):
         prediction_method = est.predict
     else:
@@ -84,7 +84,7 @@ def _ale_for_numeric(est, grid, x, feature, response_method='auto'):
     return ale
 
 def _ale_for_categorical(est, grid, x, feature, response_method='auto'):
-    """computes first order accumulated local efffects for a categorical feature"""
+    """Compute first-order accumulated local effects for a categorical feature."""
     if is_regressor(est):
         prediction_method = est.predict
     else:
@@ -120,7 +120,7 @@ def _ale_for_categorical(est, grid, x, feature, response_method='auto'):
     return ale
 
 def accumulated_local_effects(est, x, feature, n_quantiles):
-    """calculates ale for a feature"""
+    """Compute accumulated local effects for one feature."""
     ale = np.array(n_quantiles)
     features_indices = np.asarray(
         _get_column_indices(x, feature), dtype=np.int32, order='C'
