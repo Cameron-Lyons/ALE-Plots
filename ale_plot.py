@@ -1,4 +1,4 @@
-'''Plot accumulated local effect for regression and classification models'''
+'''Plot accumulated local effects (ALE) for regression and classification models.'''
 
 import numbers
 from itertools import chain, count
@@ -21,11 +21,11 @@ def plot_ale(estimator, X, features, *, feature_names=None,
                             n_jobs=None, verbose=0,
                             line_kw=None, contour_kw=None, ax=None,
                             subsample=1000, kind="Average"):
-    """Accumulated Local Effect (ALE) plots.
+    """Plot accumulated local effects (ALE) for each entry in ``features``.
 
-    The ``len(features)`` plots are arranged in a grid with ``n_cols``
-    columns.  The deciles of the feature values will be shown with tick
-    marks on the x-axes for one-way plots"""
+    The function arranges the ``len(features)`` plots in a grid with
+    ``n_cols`` columns. Tick marks on the x-axis of each one-way plot show
+    the deciles of the feature values."""
 
     if hasattr(estimator, 'classes_') and np.size(estimator.classes_) > 2:
         if target is None:
@@ -148,7 +148,7 @@ def plot_ale(estimator, X, features, *, feature_names=None,
                         contour_kw=contour_kw)
 
 class ALEDisplay:
-    """Accumulated Local Effects (ALE) Plot"""
+    """Accumulated local effects (ALE) plot."""
 
     def __init__(self, ale_results, *, features, feature_names, target_idx,
                  ale_lim, deciles, kind='average', subsample=1000):
@@ -171,7 +171,7 @@ class ALEDisplay:
         return n_samples
 
     def plot(self, ax=None, n_cols=3, line_kw=None, contour_kw=None):
-        """plots ale to display"""
+        """Plot the stored ALE results and return ``self``."""
         if line_kw is None:
             line_kw = {}
         if contour_kw is None:
