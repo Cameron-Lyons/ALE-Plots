@@ -1,0 +1,7 @@
+[tool.ruff]
+target-version = "py39"
+src = ["."]
+
+[tool.ruff.lint]
+# Keep unused imports from creeping back (e.g. torch in #8, leftover cartesian).
+select = ["F401"]
