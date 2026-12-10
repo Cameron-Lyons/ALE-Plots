@@ -4,7 +4,6 @@ import numpy as np
 
 from sklearn.base import is_regressor
 from sklearn.utils import _safe_indexing, _get_column_indices
-from sklearn.utils.extmath import cartesian
 from scipy.stats.mstats import mquantiles
 
 def _quantiles_from_x(x, n_quantiles):
