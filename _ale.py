@@ -42,33 +42,35 @@ def _quantiles_from_x(x, n_quantiles):
 
     return emp_percentiles
 
+def _get_prediction_method(est, response_method='auto'):
+    if is_regressor(est):
+        return est.predict
+    predict_proba = getattr(est, 'predict_proba', None)
+    decision_function = getattr(est, 'decision_function', None)
+    if response_method == 'auto':
+        prediction_method = predict_proba or decision_function
+    else:
+        prediction_method = (predict_proba if response_method ==
+                             'predict_proba' else decision_function)
+    if prediction_method is None:
+        if response_method == 'auto':
+            raise ValueError(
+                'The estimator has no predict_proba and no '
+                'decision_function method.'
+            )
+        if response_method == 'predict_proba':
+            raise ValueError('The estimator has no predict_proba method.')
+        raise ValueError('The estimator has no decision_function method.')
+    return prediction_method
+
 def _ale_for_numeric(est, grid, x, feature, response_method='auto'):
     """Compute first-order accumulated local effects for a numeric feature."""
-    if is_regressor(est):
-        prediction_method = est.predict
-    else:
-        predict_proba = getattr(est, 'predict_proba', None)
-        decision_function = getattr(est, 'decision_function', None)
-        if response_method == 'auto':
-            prediction_method = predict_proba or decision_function
-        else:
-            prediction_method = (predict_proba if response_method ==
-                                 'predict_proba' else decision_function)
-        if prediction_method is None:
-            if response_method == 'auto':
-                raise ValueError(
-                    'The estimator has no predict_proba and no '
-                    'decision_function method.'
-                )
-            if response_method == 'predict_proba':
-                raise ValueError('The estimator has no predict_proba method.')
-            raise ValueError('The estimator has no decision_function method.')
+    prediction_method = _get_prediction_method(est, response_method)
 
     x_eval = x.copy()
     x_feat = _safe_indexing(x, feature, axis=1)
     quantiles = np.quantile(np.nan_to_num(x_feat.iloc[:,0]), q=grid).astype(int)
     x_eval_2 = x.copy()
-    x_feat_incremented = _safe_indexing(x_eval_2, feature, axis=1)
     x_feat_incremented = grid[quantiles + 1]
     x_eval_2.iloc[:,feature[0]] = x_feat_incremented
     y_hat = prediction_method(x_eval)
@@ -84,25 +86,7 @@ def _ale_for_numeric(est, grid, x, feature, response_method='auto'):
 
 def _ale_for_categorical(est, grid, x, feature, response_method='auto'):
     """Compute first-order accumulated local effects for a categorical feature."""
-    if is_regressor(est):
-        prediction_method = est.predict
-    else:
-        predict_proba = getattr(est, 'predict_proba', None)
-        decision_function = getattr(est, 'decision_function', None)
-        if response_method == 'auto':
-            prediction_method = predict_proba or decision_function
-        else:
-            prediction_method = (predict_proba if response_method ==
-                                 'predict_proba' else decision_function)
-        if prediction_method is None:
-            if response_method == 'auto':
-                raise ValueError(
-                    'The estimator has no predict_proba and no '
-                    'decision_function method.'
-                )
-            if response_method == 'predict_proba':
-                raise ValueError('The estimator has no predict_proba method.')
-            raise ValueError('The estimator has no decision_function method.')
+    prediction_method = _get_prediction_method(est, response_method)
 
     categories = feature.value_counts().sort_index().values
     n_categories = len(feature.unique())
@@ -120,14 +104,11 @@ def _ale_for_categorical(est, grid, x, feature, response_method='auto'):
 
 def accumulated_local_effects(est, x, feature, n_quantiles):
     """Compute accumulated local effects for one feature."""
-    ale = np.array(n_quantiles)
     features_indices = np.asarray(
         _get_column_indices(x, feature), dtype=np.int32, order='C'
     ).ravel()
     quantiles = _quantiles_from_x(_safe_indexing(x, features_indices, axis=1), n_quantiles)
     x_feat = _safe_indexing(x, feature, axis=1)
     if x_feat.to_numpy().dtype.name == "category" or x_feat.to_numpy().dtype == "object":
-        ale = _ale_for_categorical(est, quantiles, x, x_feat)
-    else:
-        ale = _ale_for_numeric(est, quantiles, x, x_feat)
-    return ale
+        return _ale_for_categorical(est, quantiles, x, x_feat)
+    return _ale_for_numeric(est, quantiles, x, x_feat)

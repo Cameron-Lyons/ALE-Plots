@@ -5,7 +5,6 @@ from itertools import chain, count
 from math import ceil
 import numpy as np
 from sklearn.utils import _safe_indexing, check_array
-from sklearn.base import is_regressor
 from joblib import Parallel, delayed
 from scipy.stats.mstats import mquantiles
 from scipy import sparse
@@ -108,22 +107,10 @@ def plot_ale(estimator, X, features, *, feature_names=None,
                                     n_quantiles=n_quantiles)
         for fxs in features)
 
-    n_tasks = 1
-
-    if is_regressor(estimator) and n_tasks > 1:
-        if target is None:
-            raise ValueError(
-                'target must be specified for multi-output regressors')
-        if not 0 <= target <= n_tasks:
-            raise ValueError(
-                'target must be in [0, n_tasks], got {}.'.format(target))
-        target_idx = target
-
     ale_lim = {}
     for ale in ale_results:
-        preds = ale
-        min_ale = preds[target_idx].min()
-        max_ale = preds[target_idx].max()
+        min_ale = ale[target_idx].min()
+        max_ale = ale[target_idx].max()
         n_fx = len(ale)
         old_min_ale, old_max_ale = ale_lim.get(n_fx, (min_ale, max_ale))
         min_ale = min(min_ale, old_min_ale)
@@ -172,33 +159,22 @@ class ALEDisplay:
 
     def plot(self, ax=None, n_cols=3, line_kw=None, contour_kw=None):
         """Plot the stored ALE results and return ``self``."""
-        if line_kw is None:
-            line_kw = {}
-        if contour_kw is None:
-            contour_kw = {}
-
         if ax is None:
             _, ax = plt.subplots()
 
-        default_contour_kws = {"alpha": 0.75}
-        contour_kw = {**default_contour_kws, **contour_kw}
-
-        default_line_kws = {'color': 'C0'}
-        line_kw = {**default_line_kws, **line_kw}
+        contour_kw = {"alpha": 0.75, **(contour_kw or {})}
+        line_kw = {'color': 'C0', **(line_kw or {})}
         individual_line_kw = line_kw.copy()
 
-        if self.kind == 'individual' or self.kind == 'both':
+        if self.kind in ('individual', 'both'):
             individual_line_kw['alpha'] = 0.3
             individual_line_kw['linewidth'] = 0.5
 
         n_features = len(self.features)
         n_sampled = 1
-        if self.kind == 'individual':
+        if self.kind in ('individual', 'both'):
             n_instances = len(self.ale_results[0].individual[0])
-            n_sampled = self._get_sample_count(n_instances)
-        elif self.kind == 'both':
-            n_instances = len(self.ale_results[0].individual[0])
-            n_sampled = self._get_sample_count(n_instances) + 1
+            n_sampled = self._get_sample_count(n_instances) + (self.kind == 'both')
 
         if isinstance(ax, plt.Axes):
             if not ax.axison:
